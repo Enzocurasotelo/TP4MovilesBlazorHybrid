@@ -1,0 +1,81 @@
+﻿@page "/detalle-post/{Id:int}"
+
+@using TP4BlazorHybrid.Models
+@using TP4BlazorHybrid.Services
+
+@inject PostService PostService
+@inject NavigationManager NavigationManager
+
+<h3>Detalle de publicación</h3>
+
+<p>
+    Esta pantalla obtiene una publicación específica desde la API usando el método HTTP GET por ID.
+</p>
+
+@if (cargando)
+{
+    <div class="alert alert-info">
+        Cargando publicación...
+    </div>
+}
+else if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger">
+        @mensajeError
+    </div>
+}
+else if (post == null)
+{
+    <div class="alert alert-warning">
+        No se encontró la publicación solicitada.
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            Publicación ID: @post.Id
+        </div>
+
+        <div class="card-body">
+            <p><strong>UserId:</strong> @post.UserId</p>
+            <p><strong>Título:</strong> @post.Title</p>
+            <p><strong>Contenido:</strong></p>
+            <p>@post.Body</p>
+        </div>
+    </div>
+
+    <button class="btn btn-secondary mt-3" @onclick="Volver">
+        Volver al listado
+    </button>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private PostDetail? post;
+    private bool cargando = true;
+    private string? mensajeError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            post = await PostService.GetPostByIdAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Ocurrió un error al obtener la publicación: {ex.Message}";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/posts");
+    }
+}

@@ -1,0 +1,102 @@
+﻿@page "/crear-post"
+
+@using TP4BlazorHybrid.Models
+@using TP4BlazorHybrid.Services
+
+@inject PostService PostService
+@inject NavigationManager NavigationManager
+
+<h3>Nueva publicación</h3>
+
+<p>
+    Esta pantalla envía una nueva publicación a la API externa usando el método HTTP POST.
+</p>
+
+@if (!string.IsNullOrEmpty(mensajeExito))
+{
+    <div class="alert alert-success">
+        @mensajeExito
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger">
+        @mensajeError
+    </div>
+}
+
+<EditForm Model="@post" OnValidSubmit="GuardarPost">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">UserId</label>
+        <InputNumber class="form-control" @bind-Value="post.UserId" />
+        <ValidationMessage For="@(() => post.UserId)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Título</label>
+        <InputText class="form-control" @bind-Value="post.Title" />
+        <ValidationMessage For="@(() => post.Title)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Contenido</label>
+        <InputTextArea class="form-control" @bind-Value="post.Body" />
+        <ValidationMessage For="@(() => post.Body)" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Guardar publicación
+    </button>
+
+    <button type="button" class="btn btn-secondary ms-2" @onclick="Volver">
+        Volver
+    </button>
+</EditForm>
+
+@code {
+    private PostDetail post = new PostDetail
+    {
+        UserId = 1
+    };
+
+    private string? mensajeExito;
+    private string? mensajeError;
+
+    private async Task GuardarPost()
+    {
+        try
+        {
+            mensajeExito = null;
+            mensajeError = null;
+
+            var resultado = await PostService.CreatePostAsync(post);
+
+            if (resultado != null)
+            {
+                mensajeExito = $"Publicación creada correctamente. ID devuelto por la API: {resultado.Id}";
+
+                post = new PostDetail
+                {
+                    UserId = 1
+                };
+            }
+            else
+            {
+                mensajeError = "La API no devolvió una publicación creada.";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Ocurrió un error al crear la publicación: {ex.Message}";
+        }
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/posts");
+    }
+}

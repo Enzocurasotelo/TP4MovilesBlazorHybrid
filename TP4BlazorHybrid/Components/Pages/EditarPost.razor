@@ -1,0 +1,146 @@
+﻿@page "/editar-post/{Id:int}"
+
+@using TP4BlazorHybrid.Models
+@using TP4BlazorHybrid.Services
+
+@inject PostService PostService
+@inject NavigationManager NavigationManager
+
+<h3>Modificar publicación</h3>
+
+<p>
+    Esta pantalla obtiene una publicación por ID y luego permite actualizarla usando el método HTTP PUT.
+</p>
+
+@if (cargando)
+{
+    <div class="alert alert-info">
+        Cargando publicación...
+    </div>
+}
+else if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger">
+        @mensajeError
+    </div>
+
+    <button class="btn btn-secondary" @onclick="Volver">
+        Volver
+    </button>
+}
+else if (post == null)
+{
+    <div class="alert alert-warning">
+        No se encontró la publicación.
+    </div>
+
+    <button class="btn btn-secondary" @onclick="Volver">
+        Volver
+    </button>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="alert alert-success">
+            @mensajeExito
+        </div>
+    }
+
+    <EditForm Model="@post" OnValidSubmit="ActualizarPost">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">ID</label>
+            <InputNumber class="form-control" @bind-Value="post.Id" disabled />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">UserId</label>
+            <InputNumber class="form-control" @bind-Value="post.UserId" />
+            <ValidationMessage For="@(() => post.UserId)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Título</label>
+            <InputText class="form-control" @bind-Value="post.Title" />
+            <ValidationMessage For="@(() => post.Title)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contenido</label>
+            <InputTextArea class="form-control" @bind-Value="post.Body" />
+            <ValidationMessage For="@(() => post.Body)" />
+        </div>
+
+        <button type="submit" class="btn btn-warning">
+            Actualizar publicación
+        </button>
+
+        <button type="button" class="btn btn-secondary ms-2" @onclick="Volver">
+            Volver
+        </button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private PostDetail? post;
+    private bool cargando = true;
+    private string? mensajeExito;
+    private string? mensajeError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            post = await PostService.GetPostByIdAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Ocurrió un error al cargar la publicación: {ex.Message}";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task ActualizarPost()
+    {
+        try
+        {
+            mensajeExito = null;
+            mensajeError = null;
+
+            if (post == null)
+            {
+                mensajeError = "No hay una publicación cargada para actualizar.";
+                return;
+            }
+
+            var actualizado = await PostService.UpdatePostAsync(post);
+
+            if (actualizado)
+            {
+                mensajeExito = "Publicación actualizada correctamente mediante PUT.";
+            }
+            else
+            {
+                mensajeError = "La API no confirmó la actualización.";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Ocurrió un error al actualizar la publicación: {ex.Message}";
+        }
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/posts");
+    }
+}

@@ -1,0 +1,93 @@
+﻿@page "/post-detail"
+@page "/post-detail/{Id:int}"
+@using TP4BlazorHybrid.Models
+
+<h3>Gestión de Publicaciones</h3>
+
+@if (miPost == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else
+{
+    <div class="card p-3 mb-4">
+        <h5>Formulario del Post</h5>
+        <EditForm Model="miPost" OnValidSubmit="GuardarPost">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-2">
+                <label>User ID:</label>
+                <InputNumber @bind-Value="miPost.UserId" class="form-control" />
+            </div>
+            <div class="mb-2">
+                <label>Título:</label>
+                <InputText @bind-Value="miPost.Title" class="form-control" />
+            </div>
+            <div class="mb-2">
+                <label>Contenido:</label>
+                <InputTextArea @bind-Value="miPost.Body" class="form-control" />
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-2">Guardar</button>
+        </EditForm>
+    </div>
+}
+
+<h4>Lista de Posts</h4>
+@if (listaPosts == null || !listaPosts.Any())
+{
+    <p>No hay posts para mostrar.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (Post p in listaPosts)
+        {
+            <li class="list-group-item">
+                <h6><strong>@p.Title</strong> (User: @p.UserId)</h6>
+                <p class="mb-1 text-muted">@p.Body</p>
+                <small class="text-secondary">ID: @p.Id</small>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    // Usamos estrictamente tu modelo Post de la carpeta Models
+    private List<Post> listaPosts = new();
+    private Post miPost = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Lista simulada inicial con el tipo de dato correcto
+        listaPosts = new List<Post>
+        {
+            new Post { Id = 1, UserId = 1, Title = "Primer Post", Body = "Contenido de prueba número uno." },
+            new Post { Id = 2, UserId = 1, Title = "Segundo Post", Body = "Contenido de prueba número dos." }
+        };
+
+        if (Id > 0)
+        {
+            miPost = listaPosts.FirstOrDefault(p => p.Id == Id) ?? new Post();
+        }
+        else
+        {
+            miPost = new Post();
+        }
+    }
+
+    private void GuardarPost()
+    {
+        // Aquí irá tu lógica para enviar a la API o servicio
+        if (miPost.Id == 0)
+        {
+            miPost.Id = listaPosts.Count + 1;
+            listaPosts.Add(miPost);
+        }
+        miPost = new Post(); // Limpiar formulario
+    }
+}
